@@ -20,4 +20,6 @@ test('the table and your controls fit on a phone without scrolling', async ({ pa
   expect(fit.scroll).toBeLessThanOrEqual(1)
   expect(fit.actions).toBeLessThanOrEqual(fit.height)
   expect(fit.felt).toBeLessThan(fit.height)
+  // and the table grows to use the space, so nothing is left empty at the bottom
+  expect(fit.actions).toBeGreaterThan(fit.height - 70)
 })

@@ -46,13 +46,13 @@ function preflop(hole: Card[]): Strength {
     label = code.length === 2 ? 'Premium pair' : 'Premium hand'
   } else if (s >= 9) {
     cat = 'strong'
-    label = code.length === 2 ? 'Strong pair' : 'Strong hand'
+    label = code.length === 2 ? 'Big pair' : 'Well worth playing'
   } else if (s >= 7) {
     cat = 'medium'
     label = code.length === 2 ? 'Small pair' : 'Playable hand'
   } else if (s >= 5) {
     cat = 'weak'
-    label = code.length === 2 ? 'Small pair' : 'Weak hand'
+    label = code.length === 2 ? 'Small pair' : 'Usually fold this'
   } else {
     cat = 'air'
     label = 'Trash hand, usually a fold'
