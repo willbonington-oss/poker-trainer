@@ -55,7 +55,7 @@ function preflop(hole: Card[]): Strength {
     label = code.length === 2 ? 'Small pair' : 'Usually fold this'
   } else {
     cat = 'air'
-    label = 'Trash hand, usually a fold'
+    label = 'Trash, fold it'
   }
   return { cat, label, meter: METER[cat], outs: 0 }
 }

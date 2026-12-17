@@ -328,7 +328,7 @@ p { line-height: 1.5; }
 .review-had { margin: 4px 0 12px; }
 .review-had h3 { margin: 0 0 6px; font-size: 0.95rem; color: #6d4c0f; }
 .review-had ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.review-had li { display: grid; grid-template-columns: 6.5em 3.6em 1fr; gap: 8px; align-items: baseline; font-size: 0.9rem; }
+.review-had li { display: grid; grid-template-columns: 6.5em 4.6em 1fr; gap: 8px; align-items: baseline; font-size: 0.9rem; }
 .had-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .had-cards { font-weight: 800; display: flex; gap: 4px; }
 .had-hand { color: #4a4a3a; }
@@ -408,3 +408,28 @@ p { line-height: 1.5; }
 .home-tile .tile-icon.red { color: #c0262d; }
 .home-tile.tile-daily .tile-icon { color: #2a1d06; }
 @media (min-width: 720px) { .tray-chips { justify-content: flex-start; gap: 14px; } }
+
+/* Phone: everything under the table keeps one fixed height, so the table never changes shape */
+.btn-suggest { background: linear-gradient(180deg, #f6e39a, var(--brass)); color: #2a1d06; box-shadow: 0 2px 0 #8a6a12; }
+.chiptray .bet-reason { min-height: 2.6em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chiptray[data-verdict='none'] .bet-reason { color: var(--muted); opacity: 0.75; }
+@media (max-width: 719px) {
+  .table-screen .hero { flex: none; min-height: var(--hero-h, 360px); }
+  .table-screen .hero > .actions, .table-screen .hero > .waiting { margin-top: auto; }
+  .meter-head { flex-wrap: nowrap; min-width: 0; }
+  .meter-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .helpers > .meter { min-width: 0; }
+  .potodds { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The hand review slides up over the controls instead of pushing the table */
+  .table-screen .review { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-height: 74%; overflow-y: auto; border-radius: 20px 20px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); animation: sheet-up 0.3s ease-out; box-shadow: 0 -12px 40px rgba(0,0,0,0.55); }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 719px) {
+  .table-screen .hero { padding: 8px 10px; gap: 6px; }
+  .hero .card-lg { width: 40px; height: 56px; }
+  .hero .card-lg .card-pip { font-size: 1.25rem; }
+  .tray-chip { width: 44px; height: 44px; }
+  .chiptray { gap: 5px; padding: 6px 10px; }
+  .tray-top { min-height: 34px; }
+  .bet-quick .btn-chip { min-height: 30px; }
+}

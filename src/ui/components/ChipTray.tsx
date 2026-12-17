@@ -46,6 +46,7 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
             ['Pot', pot],
           ]
   const pile = breakIntoChips(value).slice(0, 10)
+  const showSuggest = picked && value >= min && r.verdict !== 'good' && r.suggested > 0
 
   return (
     <div className="chiptray" data-testid="chip-tray" data-verdict={picked ? r.verdict : 'none'}>
@@ -70,11 +71,17 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
           )}
         </div>
         <div className="bet-quick">
-          {quick.map(([label, v]) => (
-            <button key={label} type="button" className="btn-chip" onClick={() => set(clamp(v))}>
-              {label}
+          {showSuggest ? (
+            <button type="button" className="btn-chip btn-suggest" aria-label={`Use suggested ${clamp(r.suggested)}`} onClick={() => set(clamp(r.suggested))}>
+              Use {clamp(r.suggested)}
             </button>
-          ))}
+          ) : (
+            quick.map(([label, v]) => (
+              <button key={label} type="button" className="btn-chip" onClick={() => set(clamp(v))}>
+                {label}
+              </button>
+            ))
+          )}
         </div>
       </div>
 
@@ -89,16 +96,14 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
         ))}
       </div>
 
-      {picked && (
-        <p className="bet-reason" aria-live="polite">
-          {value < min ? `The smallest you can ${facing > 0 || street === 'preflop' ? 'raise to' : 'bet'} is ${min}.` : r.reason}
-        </p>
-      )}
-      {picked && value >= min && r.verdict !== 'good' && r.suggested > 0 && (
-        <button type="button" className="btn-link" onClick={() => set(clamp(r.suggested))}>
-          Use suggested {clamp(r.suggested)}
-        </button>
-      )}
+      {/* Always the same height, so the table above never changes size. */}
+      <p className="bet-reason" aria-live="polite">
+        {!picked
+          ? 'The coach will tell you if your bet is too big.'
+          : value < min
+            ? `The smallest you can ${facing > 0 || street === 'preflop' ? 'raise to' : 'bet'} is ${min}.`
+            : r.reason}
+      </p>
     </div>
   )
 }
