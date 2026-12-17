@@ -6,11 +6,14 @@ import { rangeFromActions } from '../../coach/equity'
 import { gradeDecision, type Grade, type GradeResult } from '../../coach/grade'
 import { positionOf } from '../../coach/ranges'
 import { potOdds, strengthOf } from '../../coach/strength'
-import { applyAction, legalActions, type Action, type HandState, type Street } from '../../engine/game'
-import { BetSlider } from '../components/BetSlider'
+import { rankChar, type Card } from '../../engine/cards'
+import { evaluate } from '../../engine/evaluate'
+import { applyAction, legalActions, type Action, type Street } from '../../engine/game'
+import { ChipTray } from '../components/ChipTray'
 import { ChipStack } from '../components/ChipStack'
 import { GradeBadge } from '../components/GradeBadge'
 import { PlayingCard } from '../components/PlayingCard'
+import { PotPile } from '../components/PotPile'
 import { StrengthMeter } from '../components/StrengthMeter'
 import { useEquity } from '../hooks/useEquity'
 import { createSession, nextHand, refillHuman, type Session } from '../session'
@@ -59,6 +62,25 @@ function describe(a: Action): string {
     default:
       return `${a.type === 'bet' ? 'Bet' : 'Raise to'} ${a.amount}`
   }
+}
+
+/** Where a seat sits on the oval, in % of the felt. The hero (seat 0) is at the bottom. */
+function seatXY(i: number, n: number) {
+  const angle = Math.PI / 2 + (i * 2 * Math.PI) / n
+  return { angle, x: 50 + 46 * Math.cos(angle), y: 50 + 43 * Math.sin(angle) }
+}
+
+const SUIT_SYMBOL = { s: '♠', h: '♥', d: '♦', c: '♣' } as const
+
+function CardText({ card }: { card: Card }) {
+  const r = rankChar(card.rank)
+  const red = card.suit === 'h' || card.suit === 'd'
+  return (
+    <span className={`card-text ${red ? 'red' : ''}`}>
+      {r === 'T' ? '10' : r}
+      {SUIT_SYMBOL[card.suit]}
+    </span>
+  )
 }
 
 export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished, onExit }: TableProps) {
@@ -117,18 +139,11 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
       : null,
   )
 
-  const defaultBet = (h: HandState) => {
-    const l = legalActions(h)
-    const target = h.street === 'preflop' ? Math.max(h.currentBet, h.bigBlind) * 3 : h.currentBet + Math.round((h.pot + l.callAmount) * 0.5)
-    return Math.max(l.minBet, Math.min(l.maxBet, target))
-  }
-  const [bet, setBet] = useState(0)
+  // Your bet starts empty each turn; you build it by tapping chips.
+  const [betState, setBetState] = useState({ key: '', value: 0 })
   const turnKey = hand ? `${session.handNo}-${hand.history.length}` : ''
-  const lastTurnKey = useRef('')
-  if (heroTurn && lastTurnKey.current !== turnKey) {
-    lastTurnKey.current = turnKey
-    setBet(defaultBet(hand!))
-  }
+  const bet = betState.key === turnKey ? betState.value : 0
+  const setBet = (v: number) => setBetState({ key: turnKey, value: v })
 
   function commit(action: Action, g: GradeResult) {
     if (!hand) return
@@ -188,7 +203,6 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
   }
 
   const showdown = hand.street === 'showdown'
-  const liveAtEnd = hand.seats.filter((s) => !s.folded).length
   const toCall = legal?.callAmount ?? 0
 
   return (
@@ -212,16 +226,30 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 </div>
               ))}
             </div>
-            <div className="pot">
-              Pot <span className="num">{hand.pot}</span>
+            <div className="pot-row">
+              {!showdown && <PotPile pot={hand.pot} />}
+              <div className="pot">
+                Pot <span className="num">{hand.pot}</span>
+              </div>
             </div>
           </div>
+          {showdown &&
+            (hand.winners ?? []).map((w, k) => {
+              const { x, y } = seatXY(w.seat, n)
+              return (
+                <div
+                  key={`fly-${k}`}
+                  className="pot-fly"
+                  style={{ '--tx': `${x - 50}%`, '--ty': `${y - 50}%` } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  <PotPile pot={w.amount} />
+                </div>
+              )
+            })}
           {hand.seats.map((s, i) => {
             if (i === HERO) return null
-            const angle = Math.PI / 2 + (i * 2 * Math.PI) / n
-            const x = 50 + 46 * Math.cos(angle)
-            const y = 50 + 43 * Math.sin(angle)
-            const reveal = showdown && !s.folded && liveAtEnd > 1
+            const { angle, x, y } = seatXY(i, n)
             const pos = positionOf(i, hand.button, n)
             const winner = hand.winners?.find((w) => w.seat === i)
             return (
@@ -233,15 +261,14 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 title={s.botId ? PERSONALITIES[s.botId as BotId].tagline : undefined}
               >
                 <div className="seat-cards">
-                  {!s.folded &&
-                    (reveal ? (
-                      s.hole.map((c, k) => <PlayingCard key={k} card={c} size="sm" />)
-                    ) : (
-                      <>
-                        <PlayingCard faceDown size="sm" />
-                        <PlayingCard faceDown size="sm" />
-                      </>
-                    ))}
+                  {showdown
+                    ? s.hole.map((c, k) => <PlayingCard key={k} card={c} size="sm" />)
+                    : !s.folded && (
+                        <>
+                          <PlayingCard faceDown size="sm" />
+                          <PlayingCard faceDown size="sm" />
+                        </>
+                      )}
                 </div>
                 <div className="seat-plate">
                   <span className="seat-name">{s.name}</span>
@@ -253,7 +280,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 </div>
                 {lastBot?.seat === i && !showdown && <div className="seat-say">{lastBot.text}</div>}
                 {s.committed > 0 && !showdown && (
-                  <div className="seat-bet">
+                  <div className="seat-bet" key={s.committed}>
                     <ChipStack amount={s.committed} />
                   </div>
                 )}
@@ -264,7 +291,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
         </div>
       </div>
 
-      <section className="hero">
+      <section className={`hero ${showdown && (hand.winners ?? []).some((w) => w.seat === HERO) ? 'hero-win' : ''}`}>
         <div className="hero-row">
           <div className="hero-cards" data-testid="hero-cards">
             {me!.hole.map((c, k) => (
@@ -303,7 +330,8 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
         {heroTurn && legal && (
           <div className="actions">
             {legal.canRaise && legal.minBet < legal.maxBet && strength && (
-              <BetSlider
+              <ChipTray
+                sound={settings.sound}
                 pot={hand.pot}
                 min={legal.minBet}
                 max={legal.maxBet}
@@ -329,8 +357,12 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 </button>
               )}
               {legal.canRaise && legal.minBet < legal.maxBet && (
-                <button className="btn btn-gold" onClick={() => act({ type: hand.currentBet === 0 ? 'bet' : 'raise', amount: bet })}>
-                  {hand.currentBet === 0 ? 'Bet' : 'Raise to'} {bet}
+                <button
+                  className="btn btn-gold"
+                  disabled={bet < legal.minBet}
+                  onClick={() => (bet >= legal.maxBet ? act({ type: 'allin' }) : act({ type: hand.currentBet === 0 ? 'bet' : 'raise', amount: bet }))}
+                >
+                  {bet < legal.minBet ? (bet === 0 ? (hand.currentBet === 0 ? 'Bet' : 'Raise') : `Min ${legal.minBet}`) : `${hand.currentBet === 0 ? 'Bet' : 'Raise to'} ${bet}`}
                 </button>
               )}
               {legal.canRaise && (
@@ -362,6 +394,23 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
               : `${hand.seats[hand.winners?.[0]?.seat ?? 0].name} wins ${hand.winners?.[0]?.amount ?? 0}`}
           </h2>
           {hand.winners?.[0]?.hand && <p className="review-hand">{hand.winners[0].hand}</p>}
+          <div className="review-had" data-testid="what-they-had">
+            <h3>What they had</h3>
+            <ul>
+              {hand.seats.map((s, i) =>
+                i === HERO ? null : (
+                  <li key={s.id} className={s.folded ? 'had-folded' : ''}>
+                    <span className="had-name">{s.name}</span>
+                    <span className="had-cards">{s.hole.map((c, k) => <CardText key={k} card={c} />)}</span>
+                    <span className="had-hand">
+                      {hand.board.length >= 3 ? evaluate([...s.hole, ...hand.board]).name : ''}
+                      {s.folded ? (hand.board.length >= 3 ? ' (folded)' : 'Folded') : ''}
+                    </span>
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
           {decisions.length > 0 ? (
             <ol className="review-list">
               {decisions.map((d, k) => (

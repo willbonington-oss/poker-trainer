@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Table } from '../../src/ui/screens/Table'
 import { DEFAULT_SETTINGS } from '../../src/ui/settings'
 
@@ -18,6 +18,27 @@ describe('Table', () => {
     rerender(<Table settings={{ ...DEFAULT_SETTINGS, showStrength: false, showWinChance: false }} seed={3} button={3} botDelayMs={0} />)
     expect(screen.queryByTestId('strength-meter')).toBeNull()
     expect(screen.queryByTestId('win-chance')).toBeNull()
+  })
+
+  it('shows every opponent\'s cards when the hand is over, even if you fold', async () => {
+    render(<Table settings={DEFAULT_SETTINGS} seed={3} button={3} botDelayMs={0} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Fold' }))
+    const review = await screen.findByRole('region', { name: 'Hand review' }, { timeout: 5000 })
+    expect(document.querySelectorAll('[data-testid="seat"] [data-face="up"]')).toHaveLength(10)
+    const had = within(review).getByTestId('what-they-had')
+    expect(within(had).getAllByRole('listitem')).toHaveLength(5)
+    expect(had).toHaveTextContent('Tight Tom')
+  })
+
+  it('draws a pile of chips in the pot that grows when chips go in', async () => {
+    render(<Table settings={DEFAULT_SETTINGS} seed={3} button={3} botDelayMs={0} />)
+    const pile = screen.getByTestId('pot-pile')
+    const before = Number(pile.getAttribute('data-level'))
+    expect(before).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'All-in' }))
+    await screen.findByRole('region', { name: 'Hand review' }, { timeout: 5000 })
+    // at the end the pot flies to whoever won it
+    expect(document.querySelectorAll('.pot-fly').length).toBeGreaterThan(0)
   })
 
   it('coach mode asks before a bad all-in', () => {

@@ -6,7 +6,14 @@ test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true
 test('the table and your controls fit on a phone without scrolling', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /^Play/ }).click()
-  await expect(page.getByRole('button', { name: 'Fold' })).toBeVisible({ timeout: 30000 })
+  // Sometimes everyone folds before it is your turn: deal again until you have a decision.
+  const fold = page.getByRole('button', { name: 'Fold' })
+  const next = page.getByRole('button', { name: 'Next hand' })
+  for (let k = 0; k < 10 && !(await fold.isVisible()); k++) {
+    await expect(fold.or(next)).toBeVisible({ timeout: 30000 })
+    if (await next.isVisible()) await next.click()
+  }
+  await expect(fold).toBeVisible()
 
   const fit = await page.evaluate(() => {
     const bottomOf = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().bottom

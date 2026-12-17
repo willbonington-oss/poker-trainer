@@ -3,6 +3,7 @@ import type { Profile } from '../../progress/store'
 import { todayString } from '../../progress/stats'
 import { levelFor } from '../../progress/xp'
 import { Chip } from '../components/ChipStack'
+import { PotPile } from '../components/PotPile'
 
 export type ScreenName = 'home' | 'play' | 'daily' | 'drills' | 'ranges' | 'stats' | 'settings'
 
@@ -34,22 +35,29 @@ export function Home({ profile, storageAvailable, onGo }: { profile: Profile; st
       <button className="home-play" onClick={() => onGo('play')}>
         <span className="home-play-title">Play</span>
         <span className="home-play-sub">Sit down at the table with Tom, Lou, Max and Sam</span>
+        <span className="home-play-chips">
+          <PotPile pot={120} />
+        </span>
       </button>
 
       <div className="home-grid">
         <button className="home-tile tile-daily" onClick={() => onGo('daily')}>
+          <span className="tile-icon" aria-hidden="true">★</span>
           <strong>Daily Drill</strong>
           <span>15 quick spots{due ? `, including ${due} past ${due === 1 ? 'mistake' : 'mistakes'}` : ''}</span>
         </button>
         <button className="home-tile" onClick={() => onGo('drills')}>
+          <span className="tile-icon" aria-hidden="true">♠</span>
           <strong>Drills</strong>
           <span>Practise one skill</span>
         </button>
         <button className="home-tile" onClick={() => onGo('ranges')}>
+          <span className="tile-icon red" aria-hidden="true">♥</span>
           <strong>Ranges</strong>
           <span>Which hands to play</span>
         </button>
         <button className="home-tile" onClick={() => onGo('stats')}>
+          <span className="tile-icon red" aria-hidden="true">♦</span>
           <strong>Stats</strong>
           <span>Your over-betting and badges</span>
         </button>
