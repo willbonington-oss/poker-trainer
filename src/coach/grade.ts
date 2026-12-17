@@ -120,7 +120,6 @@ function gradePostflop(s: HandState, seat: number, act: Action, toCall: number):
   const cat: StrengthCat = st.cat
   const live = s.seats.filter((x, i) => i !== seat && !x.folded)
   const vsLou = live.some((x) => x.botId === 'lou')
-  const agg = isAggressive(act)
   const what = st.label.toLowerCase()
 
   if (toCall > 0) {
