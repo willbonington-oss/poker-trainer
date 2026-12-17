@@ -36,3 +36,20 @@ describe('rateBet', () => {
     expect(sizeLabel(13, 40)).toBe('1/3 pot')
   })
 })
+
+describe('rateBet when raising a bet after the flop', () => {
+  it('raising with a medium hand suggests calling instead', () => {
+    const r = rateBet({ ...base, street: 'river', amount: 27, pot: 26, cat: 'medium', facing: 9 })
+    expect(r.verdict).not.toBe('good')
+    expect(r.reason).toMatch(/call/i)
+    expect(r.suggested).toBe(0)
+  })
+  it('raising to 3x the bet with a strong hand is good', () => {
+    expect(rateBet({ ...base, amount: 30, pot: 40, cat: 'strong', facing: 10 }).verdict).toBe('good')
+  })
+  it('raising to 8x the bet with a strong hand is too big', () => {
+    const r = rateBet({ ...base, amount: 80, pot: 40, cat: 'strong', facing: 10 })
+    expect(r.verdict).toBe('too-big')
+    expect(r.suggested).toBe(30)
+  })
+})

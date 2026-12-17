@@ -44,7 +44,7 @@ export function gradeDecision(s: HandState, seat: number, action: Action, mode: 
       street: s.street,
       isAllIn,
       opponents: s.seats.filter((x) => !x.folded).length - 1,
-      facing: s.street === 'preflop' ? Math.max(s.currentBet, s.bigBlind) : undefined,
+      facing: s.street === 'preflop' ? Math.max(s.currentBet, s.bigBlind) : s.currentBet,
     })
     result.bet = bet
     if (bet.verdict === 'too-big') {

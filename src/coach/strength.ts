@@ -151,5 +151,5 @@ export function strengthOf(hole: Card[], board: Card[]): Strength {
 
   if (outs >= 4 && board.length < 5) return make('draw', drawLabel)
   const overcards = holeRanks.filter((r) => r > topBoard).length
-  return make('air', overcards === 2 && board.length < 5 ? 'Two overcards, no pair' : 'Nothing yet')
+  return make('air', overcards === 2 && board.length < 5 ? 'Two overcards, no pair' : 'No pair, no draw')
 }

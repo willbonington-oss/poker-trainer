@@ -12,7 +12,7 @@ export interface BetArgs {
   street: Street
   isAllIn: boolean
   opponents: number
-  /** Preflop: the bet being faced (big blind if unopened). */
+  /** The bet being faced: preflop the current bet (big blind if unopened), postflop the bet to raise (0 or undefined if none). */
   facing?: number
 }
 
@@ -56,6 +56,7 @@ const STRONG = (c: StrengthCat) => c === 'monster' || c === 'strong'
 
 export function rateBet(a: BetArgs): BetRating {
   if (a.street === 'preflop') return ratePreflop(a)
+  if (a.facing && a.facing > 0) return rateRaise(a, a.facing)
   const pot = Math.max(a.pot, 1)
   const fraction = a.amount / pot
   const suggested = Math.max(2, Math.round(pot * TARGET[a.cat]))
@@ -116,4 +117,25 @@ function ratePreflop(a: BetArgs): BetRating {
     return { verdict: 'big', fraction, suggested, reason: `A bit big. Players usually raise 2.5 to 3 times the bet. ${sug}` }
   }
   return { verdict: 'good', fraction, suggested, reason: 'A normal raise size.' }
+}
+
+function rateRaise(a: BetArgs, facing: number): BetRating {
+  const fraction = a.amount / Math.max(a.pot, 1)
+  if (!STRONG(a.cat) && a.cat !== 'draw') {
+    return {
+      verdict: a.isAllIn || a.amount > a.pot + facing ? 'too-big' : 'big',
+      fraction,
+      suggested: 0,
+      reason: `Raising with a ${a.cat === 'air' ? 'hand that has nothing' : a.cat + ' hand'} only gets called by better hands. Calling or folding is usually better.`,
+    }
+  }
+  const suggested = Math.round(facing * 3)
+  const ratio = a.amount / facing
+  if (ratio > 5 && a.cat !== 'monster') {
+    return { verdict: 'too-big', fraction, suggested, reason: `That raise is far bigger than needed. Raise to about ${suggested} (3 times their bet).` }
+  }
+  if (ratio > 4.5) {
+    return { verdict: 'big', fraction, suggested, reason: `A bit big. Raising to about 3 times their bet (${suggested}) is enough.` }
+  }
+  return { verdict: 'good', fraction, suggested, reason: 'A sensible raise size.' }
 }
