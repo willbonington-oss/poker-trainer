@@ -47,14 +47,15 @@ export function gradeDecision(s: HandState, seat: number, action: Action, mode: 
       facing: s.street === 'preflop' ? Math.max(s.currentBet, s.bigBlind) : s.currentBet,
     })
     result.bet = bet
+    const verb = s.currentBet > 0 || s.street === 'preflop' ? 'Raise to' : 'Bet'
     if (bet.verdict === 'too-big') {
       if (result.grade !== 'mistake') {
+        // Right action, wrong size
         result.reason = `Right idea, wrong size. ${bet.reason}`
-      } else {
-        result.reason = `${result.reason} ${bet.reason}`
+        if (bet.suggested > 0) result.better = `${verb} ${bet.suggested}`
       }
+      // A wrong action keeps its own reason and its own "better" (fold, call or check)
       result.grade = 'mistake'
-      result.better = s.street === 'preflop' ? `Raise to ${bet.suggested}` : `Bet ${bet.suggested}`
     } else if (bet.verdict === 'big' && result.grade === 'great') {
       result.grade = 'ok'
       result.reason = `${result.reason} ${bet.reason}`

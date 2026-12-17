@@ -93,7 +93,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
     if (!hand || hand.street !== 'showdown' || reported.current === session.handNo) return
     reported.current = session.handNo
     const net = hand.seats[HERO].stack - session.stacks[HERO]
-    const won = (hand.winners ?? []).some((w) => w.seat === HERO)
+    const won = net > 0
     if (won) playSound('win', settings.sound)
     onHandFinished?.({ decisions, net, won })
   }, [hand, session.handNo, session.stacks, decisions, onHandFinished, settings.sound])

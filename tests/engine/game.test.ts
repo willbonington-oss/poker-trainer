@@ -48,7 +48,7 @@ describe('game engine', () => {
     s = applyAction(s, { type: 'fold' })
     expect(s.street).toBe('showdown')
     expect(s.seats[2].stack).toBe(201)
-    expect(s.winners).toEqual([{ seat: 2, amount: 3 }])
+    expect(s.winners).toEqual([{ seat: 2, amount: 2 }]) // big blind's unmatched 1 chip is returned, not won
   })
 
   it('three unequal all-ins conserve chips and run out the board', () => {

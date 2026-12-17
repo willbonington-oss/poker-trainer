@@ -139,7 +139,7 @@ export function legalActions(s: HandState) {
     minBet,
     maxBet,
     canFold: true,
-    canRaise: maxBet > s.currentBet,
+    canRaise: maxBet > s.currentBet && s.seats.some((o, i) => i !== s.toAct && !o.folded && !o.allIn),
   }
 }
 
@@ -237,7 +237,22 @@ function advance(s: HandState, from: number): HandState {
   }
 }
 
+/** Gives back the part of the biggest bet that nobody matched. */
+function returnUncalled(s: HandState) {
+  let top = -1
+  for (let i = 0; i < s.seats.length; i++) if (top < 0 || s.seats[i].totalCommitted > s.seats[top].totalCommitted) top = i
+  const second = Math.max(0, ...s.seats.filter((_, i) => i !== top).map((x) => x.totalCommitted))
+  const excess = s.seats[top].totalCommitted - second
+  if (excess > 0) {
+    s.seats[top].totalCommitted -= excess
+    s.seats[top].committed = Math.max(0, s.seats[top].committed - excess)
+    s.seats[top].stack += excess
+  }
+}
+
 function settle(s: HandState): HandState {
+  returnUncalled(s)
+  s.pot = potOf(s)
   const live = s.seats.filter((x) => !x.folded)
   const winners =
     live.length === 1
