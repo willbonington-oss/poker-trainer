@@ -82,7 +82,7 @@ export function applyHand(prev: Profile, h: HandSummary, today: string): { profi
     stats.handsWon++
     earned.push('first-win')
   }
-  p = { ...p, xp, stats, chips: p.chips + h.net }
+  p = { ...p, xp, stats, chips: Math.max(0, p.chips + h.net) }
   return award(p, [...earned, ...streakBadges(p)])
 }
 

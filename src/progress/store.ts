@@ -42,6 +42,8 @@ export async function loadProfile(): Promise<Profile> {
     return {
       ...base,
       ...stored,
+      // Older versions could save a negative bankroll.
+      chips: Math.max(0, Number.isFinite(stored.chips) ? (stored.chips as number) : base.chips),
       settings: { ...base.settings, ...stored.settings },
       stats: { ...base.stats, ...stored.stats },
     }
