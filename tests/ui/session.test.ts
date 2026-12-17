@@ -37,3 +37,22 @@ describe('session', () => {
     expect(s.hand!.button).toBe((b + 1) % 4)
   })
 })
+
+describe('session at a chosen buy-in', () => {
+  it('seats everyone with the buy-in and plays the matching blinds', () => {
+    const s = createSession({ tableSize: 6, seed: 1, buyIn: 500, blinds: { sb: 2, bb: 5 } })
+    expect(s.hand!.bigBlind).toBe(5)
+    const posted = s.hand!.seats.map((x) => x.stack + x.committed)
+    expect(posted.every((v) => v === 500)).toBe(true)
+  })
+
+  it('later hands keep the same blinds, and a refill is the buy-in', () => {
+    let s = createSession({ tableSize: 3, seed: 1, buyIn: 10_000_000_000, blinds: { sb: 50_000_000, bb: 100_000_000 } })
+    s = { ...s, hand: { ...s.hand!, seats: s.hand!.seats.map((x, i) => (i === 0 ? { ...x, stack: 0, committed: 0 } : x)) } }
+    s = nextHand(s)
+    expect(s.needsRefill).toBe(true)
+    s = refillHuman(s)
+    expect(s.hand!.bigBlind).toBe(100_000_000)
+    expect(s.hand!.seats[0].stack + s.hand!.seats[0].committed).toBe(10_000_000_000)
+  })
+})

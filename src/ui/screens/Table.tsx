@@ -16,6 +16,7 @@ import { PlayingCard } from '../components/PlayingCard'
 import { PotPile } from '../components/PotPile'
 import { StrengthMeter } from '../components/StrengthMeter'
 import { useEquity } from '../hooks/useEquity'
+import { formatMoney, stakesFor } from '../../money/money'
 import { createSession, nextHand, refillHuman, type Session } from '../session'
 import type { Settings } from '../settings'
 import { playSound } from '../sound'
@@ -34,8 +35,12 @@ export interface Decision {
 
 export interface HandSummary {
   decisions: Decision[]
+  /** Money won or lost this hand, in the table's units (pence). */
   net: number
   won: boolean
+  /** Career hands move your bankroll; free play does not. */
+  mode?: 'career' | 'free'
+  bigBlind?: number
 }
 
 export interface TableProps {
@@ -45,11 +50,16 @@ export interface TableProps {
   botDelayMs?: number
   onHandFinished?: (summary: HandSummary) => void
   onExit?: () => void
+  /** Buy-in in pence. When given, the table plays for pounds with blinds to match. */
+  buyIn?: number
+  mode?: 'career' | 'free'
+  /** Career: whether your bankroll covers another buy-in after you go bust. */
+  canRebuy?: boolean
 }
 
 const HERO = 0
 
-function describe(a: Action): string {
+function describe(a: Action, fmt: (n: number) => string = String): string {
   switch (a.type) {
     case 'fold':
       return 'Fold'
@@ -60,7 +70,7 @@ function describe(a: Action): string {
     case 'allin':
       return 'All-in'
     default:
-      return `${a.type === 'bet' ? 'Bet' : 'Raise to'} ${a.amount}`
+      return `${a.type === 'bet' ? 'Bet' : 'Raise to'} ${fmt(a.amount ?? 0)}`
   }
 }
 
@@ -83,8 +93,12 @@ function CardText({ card }: { card: Card }) {
   )
 }
 
-export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished, onExit }: TableProps) {
-  const [session, setSession] = useState<Session>(() => createSession({ tableSize: settings.tableSize, seed, button }))
+export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished, onExit, buyIn, mode, canRebuy = true }: TableProps) {
+  const money = buyIn !== undefined
+  const fmt = money ? formatMoney : String
+  const [session, setSession] = useState<Session>(() =>
+    createSession({ tableSize: settings.tableSize, seed, button, ...(money ? { buyIn, blinds: stakesFor(buyIn!) } : {}) }),
+  )
   const [decisions, setDecisions] = useState<Decision[]>([])
   const [pending, setPending] = useState<{ action: Action; grade: GradeResult } | null>(null)
   const [lastBot, setLastBot] = useState<{ seat: number; text: string } | null>(null)
@@ -101,14 +115,14 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
     const t = setTimeout(
       () => {
         const a = botDecide(hand, hand.toAct, PERSONALITIES[seat.botId as BotId], session.rng)
-        setLastBot({ seat: hand.toAct, text: describe(a) })
+        setLastBot({ seat: hand.toAct, text: describe(a, money ? formatMoney : String) })
         playSound(a.type === 'fold' ? 'fold' : 'chip', settings.sound)
         setSession((s) => (s.hand === hand ? { ...s, hand: applyAction(hand, a) } : s))
       },
       fast ? 0 : botDelayMs,
     )
     return () => clearTimeout(t)
-  }, [hand, botDelayMs, fast, settings.sound, session.rng])
+  }, [hand, botDelayMs, fast, settings.sound, session.rng, money])
 
   // Report a finished hand once
   useEffect(() => {
@@ -117,8 +131,8 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
     const net = hand.seats[HERO].stack - session.stacks[HERO]
     const won = net > 0
     if (won) playSound('win', settings.sound)
-    onHandFinished?.({ decisions, net, won })
-  }, [hand, session.handNo, session.stacks, decisions, onHandFinished, settings.sound])
+    onHandFinished?.({ decisions, net, won, mode, bigBlind: hand.bigBlind })
+  }, [hand, session.handNo, session.stacks, decisions, onHandFinished, settings.sound, mode])
 
   const me = hand?.seats[HERO]
   const heroTurn = !!hand && hand.street !== 'showdown' && hand.toAct === HERO
@@ -168,7 +182,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
 
   function act(action: Action) {
     if (!hand || !heroTurn) return
-    const g = gradeDecision(hand, HERO, action, settings.grading)
+    const g = gradeDecision(hand, HERO, action, settings.grading, fmt)
     if (settings.coachMode && g.grade === 'mistake') {
       setPending({ action, grade: g })
       return
@@ -188,10 +202,16 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
       <div className="screen table-screen">
         <div className="refill">
           <h2>You are out of chips</h2>
-          <p>Take a free refill of 200 and keep practising.</p>
-          <button className="btn btn-gold" onClick={() => setSession((s) => refillHuman(s))}>
-            Refill chips
-          </button>
+          {canRebuy ? (
+            <>
+              <p>{mode === 'career' ? `Buy in again for ${fmt(session.buyIn)} from your bankroll.` : `Take a free refill of ${fmt(session.buyIn)} and keep practising.`}</p>
+              <button className="btn btn-gold" onClick={() => setSession((s) => refillHuman(s))}>
+                {mode === 'career' ? `Buy in for ${fmt(session.buyIn)}` : 'Refill chips'}
+              </button>
+            </>
+          ) : (
+            <p>Your bankroll cannot cover another {fmt(session.buyIn)} buy-in. Pick a smaller table.</p>
+          )}
           {onExit && (
             <button className="btn btn-ghost" onClick={onExit}>
               Back to home
@@ -213,7 +233,9 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
             Home
           </button>
         )}
-        <span className="table-info">Hand {session.handNo} · Blinds 1/2</span>
+        <span className="table-info">
+          {mode === 'free' ? 'Free play · ' : mode === 'career' ? 'Career · ' : ''}Blinds {fmt(session.blinds.sb)}/{fmt(session.blinds.bb)}
+        </span>
       </header>
 
       <div className="felt-wrap">
@@ -227,9 +249,9 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
               ))}
             </div>
             <div className="pot-row">
-              {!showdown && <PotPile pot={hand.pot} />}
+              {!showdown && <PotPile pot={hand.pot} bigBlind={hand.bigBlind} />}
               <div className="pot">
-                Pot <span className="num">{hand.pot}</span>
+                Pot <span className="num">{fmt(hand.pot)}</span>
               </div>
             </div>
           </div>
@@ -243,7 +265,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                   style={{ '--tx': `${x - 50}%`, '--ty': `${y - 50}%` } as CSSProperties}
                   aria-hidden="true"
                 >
-                  <PotPile pot={w.amount} />
+                  <PotPile pot={w.amount} bigBlind={hand.bigBlind} />
                 </div>
               )
             })}
@@ -272,7 +294,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 </div>
                 <div className="seat-plate">
                   <span className="seat-name">{s.name}</span>
-                  <span className="seat-stack num">{s.stack}</span>
+                  <span className="seat-stack num">{fmt(s.stack)}</span>
                 </div>
                 <div className="seat-tags">
                   {i === hand.button && <span className="dealer">D</span>}
@@ -281,10 +303,10 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 {lastBot?.seat === i && !showdown && <div className="seat-say">{lastBot.text}</div>}
                 {s.committed > 0 && !showdown && (
                   <div className="seat-bet" key={s.committed}>
-                    <ChipStack amount={s.committed} />
+                    <ChipStack amount={s.committed} text={fmt(s.committed)} />
                   </div>
                 )}
-                {winner && <div className="seat-say win">Wins {winner.amount}</div>}
+                {winner && <div className="seat-say win">Wins {fmt(winner.amount)}</div>}
               </div>
             )
           })}
@@ -300,8 +322,8 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
           </div>
           <div className="hero-meta">
             <div className="hero-stack">
-              <span className="num big">{me!.stack}</span> chips
-              {me!.committed > 0 && !showdown && <span className="hero-in"> · {me!.committed} in</span>}
+              <span className="num big">{fmt(me!.stack)}</span>{money ? '' : ' chips'}
+              {me!.committed > 0 && !showdown && <span className="hero-in"> · {fmt(me!.committed)} in</span>}
             </div>
             <div className="pos-line">
               {positionOf(HERO, hand.button, n)}
@@ -321,7 +343,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
             )}
             {settings.showPotOdds && heroTurn && toCall > 0 && (
               <div className="potodds">
-                Call {toCall} to win {hand.pot}. You need to win {Math.round(potOdds(toCall, hand.pot) * 100)}% of the time.
+                Call {fmt(toCall)} to win {fmt(hand.pot)}. You need to win {Math.round(potOdds(toCall, hand.pot) * 100)}% of the time.
               </div>
             )}
           </div>
@@ -341,6 +363,8 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 street={hand.street}
                 facing={hand.currentBet}
                 bigBlind={hand.bigBlind}
+                smallBlind={session.blinds.sb}
+                fmt={fmt}
               />
             )}
             <div className="action-row">
@@ -353,7 +377,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 </button>
               ) : (
                 <button className="btn btn-call" onClick={() => act({ type: 'call' })}>
-                  Call {legal.callAmount}
+                  Call {fmt(legal.callAmount)}
                 </button>
               )}
               {legal.canRaise && legal.minBet < legal.maxBet && (
@@ -362,7 +386,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                   disabled={bet < legal.minBet}
                   onClick={() => (bet >= legal.maxBet ? act({ type: 'allin' }) : act({ type: hand.currentBet === 0 ? 'bet' : 'raise', amount: bet }))}
                 >
-                  {bet < legal.minBet ? (bet === 0 ? (hand.currentBet === 0 ? 'Bet' : 'Raise') : `Min ${legal.minBet}`) : `${hand.currentBet === 0 ? 'Bet' : 'Raise to'} ${bet}`}
+                  {bet < legal.minBet ? (bet === 0 ? (hand.currentBet === 0 ? 'Bet' : 'Raise') : `Min ${fmt(legal.minBet)}`) : `${hand.currentBet === 0 ? 'Bet' : 'Raise to'} ${fmt(bet)}`}
                 </button>
               )}
               {legal.canRaise && (
@@ -390,8 +414,8 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
         <div className="review" role="region" aria-label="Hand review">
           <h2>
             {(hand.winners ?? []).some((w) => w.seat === HERO)
-              ? `You win ${hand.winners!.filter((w) => w.seat === HERO).reduce((a, w) => a + w.amount, 0)}`
-              : `${hand.seats[hand.winners?.[0]?.seat ?? 0].name} wins ${hand.winners?.[0]?.amount ?? 0}`}
+              ? `You win ${fmt(hand.winners!.filter((w) => w.seat === HERO).reduce((a, w) => a + w.amount, 0))}`
+              : `${hand.seats[hand.winners?.[0]?.seat ?? 0].name} wins ${fmt(hand.winners?.[0]?.amount ?? 0)}`}
           </h2>
           {hand.winners?.[0]?.hand && <p className="review-hand">{hand.winners[0].hand}</p>}
           <div className="review-had" data-testid="what-they-had">
@@ -417,7 +441,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 <li key={k}>
                   <div className="review-line">
                     <span className="review-street">{d.street}</span>
-                    <span>{describe(d.action)}</span>
+                    <span>{describe(d.action, fmt)}</span>
                     <GradeBadge grade={d.grade} />
                   </div>
                   <p>{d.reason}</p>

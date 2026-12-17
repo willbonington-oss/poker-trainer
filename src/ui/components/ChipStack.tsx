@@ -8,13 +8,13 @@ export function Chip({ color = 'red' }: { color?: 'red' | 'blue' | 'black' | 'go
   )
 }
 
-export function ChipStack({ amount, label }: { amount: number; label?: string }) {
+export function ChipStack({ amount, label, text }: { amount: number; label?: string; text?: string }) {
   if (amount <= 0) return null
   const color = amount >= 100 ? 'black' : amount >= 25 ? 'blue' : 'red'
   return (
-    <span className="chipstack" aria-label={label ?? `${amount} chips`}>
+    <span className="chipstack" aria-label={label ?? `${text ?? amount} in`}>
       <Chip color={color} />
-      <span className="num">{amount}</span>
+      <span className="num">{text ?? amount}</span>
     </span>
   )
 }

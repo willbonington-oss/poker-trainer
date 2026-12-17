@@ -4,6 +4,7 @@ import { todayString } from '../../progress/stats'
 import { levelFor } from '../../progress/xp'
 import { Chip } from '../components/ChipStack'
 import { PotPile } from '../components/PotPile'
+import { formatMoney } from '../../money/money'
 
 export type ScreenName = 'home' | 'play' | 'daily' | 'drills' | 'ranges' | 'stats' | 'settings'
 
@@ -25,7 +26,7 @@ export function Home({ profile, storageAvailable, onGo }: { profile: Profile; st
           <span className={`streak ${profile.streak > 0 ? 'on' : ''}`}>{profile.streak} day streak</span>
           <span className="bankroll">
             <Chip color="gold" />
-            <span className="num">{profile.chips}</span>
+            <span className="num">{formatMoney(profile.bank)}</span>
           </span>
         </div>
       </header>

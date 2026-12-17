@@ -77,12 +77,14 @@ export function applyHand(prev: Profile, h: HandSummary, today: string): { profi
     if (d.disciplinedFold && d.grade === 'great' && (d.handCat === 'medium' || d.handCat === 'strong')) earned.push('disciplined-fold')
   }
   stats.handsPlayed++
-  stats.net += h.net
+  stats.netBB = Math.round((stats.netBB + h.net / (h.bigBlind ?? 2)) * 10) / 10
   if (h.won) {
     stats.handsWon++
     earned.push('first-win')
   }
-  p = { ...p, xp, stats, chips: Math.max(0, p.chips + h.net) }
+  // Career results move your bankroll. Free play never touches it.
+  const bank = (h.mode ?? 'career') === 'career' ? Math.max(0, p.bank + h.net) : p.bank
+  p = { ...p, xp, stats, bank }
   return award(p, [...earned, ...streakBadges(p)])
 }
 

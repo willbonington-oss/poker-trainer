@@ -14,6 +14,10 @@ export interface BetArgs {
   opponents: number
   /** The bet being faced: preflop the current bet (big blind if unopened), postflop the bet to raise (0 or undefined if none). */
   facing?: number
+  /** Big blind, the smallest sensible bet. Defaults to 2 chips. */
+  bigBlind?: number
+  /** How to write amounts in advice, e.g. as pounds. Defaults to plain numbers. */
+  fmt?: (n: number) => string
 }
 
 export interface BetRating {
@@ -35,8 +39,8 @@ const SIZES: [number, string][] = [
   [3, '3x pot'],
 ]
 
-export function sizeLabel(amount: number, pot: number): string {
-  if (pot <= 0) return `${amount}`
+export function sizeLabel(amount: number, pot: number, fmt: (n: number) => string = String): string {
+  if (pot <= 0) return fmt(amount)
   const f = amount / pot
   let best = SIZES[0]
   for (const s of SIZES) if (Math.abs(Math.log(f / s[0])) < Math.abs(Math.log(f / best[0]))) best = s
@@ -59,8 +63,10 @@ export function rateBet(a: BetArgs): BetRating {
   if (a.facing && a.facing > 0) return rateRaise(a, a.facing)
   const pot = Math.max(a.pot, 1)
   const fraction = a.amount / pot
-  const suggested = Math.max(2, Math.round(pot * TARGET[a.cat]))
-  const sug = `About ${suggested} (${sizeLabel(suggested, pot)}) does the job.`
+  const fmt = a.fmt ?? String
+  const step = Math.max(1, Math.floor((a.bigBlind ?? 2) / 2))
+  const suggested = Math.max(a.bigBlind ?? 2, Math.round((pot * TARGET[a.cat]) / step) * step)
+  const sug = `About ${fmt(suggested)} (${sizeLabel(suggested, pot)}) does the job.`
   if (a.isAllIn && fraction > 0.8 && !STRONG(a.cat) && a.cat !== 'draw') {
     return {
       verdict: 'too-big',
@@ -102,11 +108,11 @@ export function rateBet(a: BetArgs): BetRating {
 }
 
 function ratePreflop(a: BetArgs): BetRating {
-  const facing = Math.max(a.facing ?? 2, 2)
+  const facing = Math.max(a.facing ?? a.bigBlind ?? 2, a.bigBlind ?? 2)
   const ratio = a.amount / facing
   const suggested = Math.round(facing * 3)
   const fraction = a.amount / Math.max(a.pot, 1)
-  const sug = `Raise to about ${suggested} (3 times the bet).`
+  const sug = `Raise to about ${(a.fmt ?? String)(suggested)} (3 times the bet).`
   if (a.isAllIn && a.amount >= facing * 10 && a.cat !== 'monster') {
     return { verdict: 'too-big', fraction, suggested, reason: `Going all-in before the flop with this hand risks everything. ${sug}` }
   }
@@ -132,10 +138,10 @@ function rateRaise(a: BetArgs, facing: number): BetRating {
   const suggested = Math.round(facing * 3)
   const ratio = a.amount / facing
   if (ratio > 5 && a.cat !== 'monster') {
-    return { verdict: 'too-big', fraction, suggested, reason: `That raise is far bigger than needed. Raise to about ${suggested} (3 times their bet).` }
+    return { verdict: 'too-big', fraction, suggested, reason: `That raise is far bigger than needed. Raise to about ${(a.fmt ?? String)(suggested)} (3 times their bet).` }
   }
   if (ratio > 4.5) {
-    return { verdict: 'big', fraction, suggested, reason: `A bit big. Raising to about 3 times their bet (${suggested}) is enough.` }
+    return { verdict: 'big', fraction, suggested, reason: `A bit big. Raising to about 3 times their bet (${(a.fmt ?? String)(suggested)}) is enough.` }
   }
   return { verdict: 'good', fraction, suggested, reason: 'A sensible raise size.' }
 }

@@ -10,11 +10,11 @@ import { isoWeek, todayString } from '../../src/progress/stats'
 
 describe('Home', () => {
   it('shows progress and the main buttons', () => {
-    const p = { ...defaultProfile(), xp: 650, streak: 4, chips: 1240 }
+    const p = { ...defaultProfile(), xp: 650, streak: 4, bank: 124_000 }
     render(<Home profile={p} storageAvailable onGo={() => {}} />)
     expect(screen.getByText('Regular')).toBeInTheDocument()
     expect(screen.getByText(/4 day streak/i)).toBeInTheDocument()
-    expect(screen.getByText('1240')).toBeInTheDocument()
+    expect(screen.getByText('£1,240')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
     for (const name of ['Play', 'Daily Drill', 'Drills', 'Ranges', 'Stats']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument()

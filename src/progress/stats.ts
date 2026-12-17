@@ -11,7 +11,10 @@ export interface Stats {
   betsByWeek: Record<string, { bets: number; over: number }>
   handsPlayed: number
   handsWon: number
-  net: number
+  /** Old: winnings in chips at 1/2 blinds. Kept only to convert old saves. */
+  net?: number
+  /** Winnings in big blinds, so results at any stakes compare. */
+  netBB: number
   decisions: Tally
   goodBetRun: number
   dailyCount: number
@@ -23,7 +26,7 @@ export const emptyStats = (): Stats => ({
   betsByWeek: {},
   handsPlayed: 0,
   handsWon: 0,
-  net: 0,
+  netBB: 0,
   decisions: { right: 0, n: 0 },
   goodBetRun: 0,
   dailyCount: 0,

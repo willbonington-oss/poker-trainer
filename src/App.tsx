@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { seededRng } from './engine/cards'
 import { buildDailyDrill } from './drills/daily'
 import { DRILL_NAMES, DRILL_TYPES, type DrillType } from './drills/generators'
-import { defaultProfile, isStorageAvailable, loadProfile, saveProfile, START_BANKROLL, type Profile } from './progress/store'
+import { BUY_IN_PRESETS, formatMoney, START_BANK } from './money/money'
+import { defaultProfile, isStorageAvailable, loadProfile, saveProfile, type Profile } from './progress/store'
 import { accuracy, todayString } from './progress/stats'
 import { applyDrill, applyDrillFinished, applyHand, BADGES, levelFor } from './progress/xp'
 import { Drill, type DrillAnswer } from './ui/screens/Drill'
 import { Home, type ScreenName } from './ui/screens/Home'
+import { Lobby, type Mode } from './ui/screens/Lobby'
 import { Ranges } from './ui/screens/Ranges'
 import { SettingsScreen } from './ui/screens/Settings'
 import { StatsScreen } from './ui/screens/Stats'
@@ -18,6 +20,7 @@ export default function App() {
   const [screen, setScreen] = useState<ScreenName>('home')
   const [drillType, setDrillType] = useState<DrillType | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [table, setTable] = useState<{ mode: Mode; buyIn: number; id: number } | null>(null)
   const profileRef = useRef<Profile | null>(null)
 
   useEffect(() => {
@@ -69,17 +72,40 @@ export default function App() {
   if (!profile) return <div className="screen loading">Shuffling...</div>
 
   const go = (s: ScreenName) => {
-    if (s === 'play' && profileRef.current && profileRef.current.chips < 200) {
-      update((p) => ({ profile: { ...p, chips: START_BANKROLL }, newBadges: [] }))
-      setToast(`Free refill: your chips are back to ${START_BANKROLL}`)
+    // Career: if you cannot afford even the smallest table, you get a free top-up.
+    if (s === 'play' && profileRef.current && profileRef.current.bank < BUY_IN_PRESETS[0]) {
+      update((p) => ({ profile: { ...p, bank: START_BANK }, newBadges: [] }))
+      setToast(`Free top-up: your bankroll is back to ${formatMoney(START_BANK)}`)
     }
+    setTable(null)
     setScreen(s)
   }
 
   let body
   switch (screen) {
     case 'play':
-      body = <Table key="table" settings={profile.settings} onHandFinished={onHand} onExit={home} />
+      body = table ? (
+        <Table
+          key={`table-${table.id}`}
+          settings={profile.settings}
+          buyIn={table.buyIn}
+          mode={table.mode}
+          canRebuy={table.mode === 'free' || profile.bank >= table.buyIn}
+          onHandFinished={onHand}
+          onExit={() => setTable(null)}
+        />
+      ) : (
+        <Lobby
+          bank={profile.bank}
+          initialMode={profile.settings.lastMode}
+          initialBuyIn={profile.settings.lastBuyIn}
+          onExit={home}
+          onStart={(mode, buyIn) => {
+            setSettings({ ...profile.settings, lastMode: mode, lastBuyIn: buyIn })
+            setTable({ mode, buyIn, id: Date.now() })
+          }}
+        />
+      )
       break
     case 'daily':
       body = <Drill key="daily" spots={dailySpots ?? []} daily mode={profile.settings.grading} onAnswered={onAnswer} onFinished={onDrillDone} onExit={home} />

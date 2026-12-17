@@ -46,8 +46,8 @@ export function StatsScreen({ profile, onExit }: { profile: Profile; onExit?: ()
           <dd>{s.handsPlayed}</dd>
           <dt>Hands won</dt>
           <dd>{s.handsWon}</dd>
-          <dt>Chips won or lost</dt>
-          <dd>{s.net > 0 ? `+${s.net}` : s.net}</dd>
+          <dt>Won or lost, in big blinds</dt>
+          <dd>{s.netBB > 0 ? `+${s.netBB}` : s.netBB}</dd>
           <dt>Good decisions</dt>
           <dd>{pct(accuracy(s.decisions))}</dd>
         </dl>

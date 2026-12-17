@@ -22,7 +22,7 @@ function isAggressive(a: Action) {
 }
 
 /** Grades the action `seat` is about to take in state `s` (state before the action). */
-export function gradeDecision(s: HandState, seat: number, action: Action, mode: Mode): GradeResult {
+export function gradeDecision(s: HandState, seat: number, action: Action, mode: Mode, fmt: (n: number) => string = String): GradeResult {
   const me = s.seats[seat]
   const toCall = Math.max(0, s.currentBet - me.committed)
   const maxTotal = me.stack + me.committed
@@ -45,6 +45,8 @@ export function gradeDecision(s: HandState, seat: number, action: Action, mode: 
       isAllIn,
       opponents: s.seats.filter((x) => !x.folded).length - 1,
       facing: s.street === 'preflop' ? Math.max(s.currentBet, s.bigBlind) : s.currentBet,
+      bigBlind: s.bigBlind,
+      fmt,
     })
     result.bet = bet
     const verb = s.currentBet > 0 || s.street === 'preflop' ? 'Raise to' : 'Bet'
@@ -52,7 +54,7 @@ export function gradeDecision(s: HandState, seat: number, action: Action, mode: 
       if (result.grade !== 'mistake') {
         // Right action, wrong size
         result.reason = `Right idea, wrong size. ${bet.reason}`
-        if (bet.suggested > 0) result.better = `${verb} ${bet.suggested}`
+        if (bet.suggested > 0) result.better = `${verb} ${fmt(bet.suggested)}`
       }
       // A wrong action keeps its own reason and its own "better" (fold, call or check)
       result.grade = 'mistake'

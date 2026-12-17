@@ -5,6 +5,7 @@ test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true
 test('the table stays the same size and shape through a hand', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /^Play/ }).click()
+  await page.getByRole('button', { name: /sit down/i }).click()
   const fold = page.getByRole('button', { name: 'Fold' })
   const next = page.getByRole('button', { name: 'Next hand' })
   for (let k = 0; k < 10 && !(await fold.isVisible()); k++) {
@@ -14,7 +15,7 @@ test('the table stays the same size and shape through a hand', async ({ page }) 
   const size = () => page.locator('.felt-wrap').evaluate((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}` })
 
   const start = await size()
-  await page.getByRole('button', { name: 'Add 100' }).click() // too big: coach adds advice lines
+  await page.locator('.tray-chip').last().click() // the biggest chip: too big, so the coach adds advice
   await expect(page.getByTestId('chip-tray')).toHaveAttribute('data-verdict', /big/)
   expect(await size()).toBe(start)
   await fold.click() // now just watching

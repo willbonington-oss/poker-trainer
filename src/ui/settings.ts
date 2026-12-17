@@ -8,6 +8,9 @@ export interface Settings {
   grading: Mode
   tableSize: number
   sound: boolean
+  /** The last table you picked, so the picker starts there. */
+  lastMode?: 'career' | 'free'
+  lastBuyIn?: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {

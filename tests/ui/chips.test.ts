@@ -13,7 +13,7 @@ describe('chips', () => {
     expect(potPileLevel(10)).toBe(2)
     expect(potPileLevel(40)).toBe(4)
     expect(potPileLevel(400)).toBe(6)
-    const levels = [1, 5, 10, 20, 50, 100, 200, 400].map(potPileLevel)
+    const levels = [1, 5, 10, 20, 50, 100, 200, 400].map((v) => potPileLevel(v))
     expect([...levels].sort((a, b) => a - b)).toEqual(levels)
   })
 })

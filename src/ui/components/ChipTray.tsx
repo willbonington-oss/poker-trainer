@@ -3,7 +3,8 @@ import type { StrengthCat } from '../../coach/strength'
 import type { Street } from '../../engine/game'
 import { haptic, playSound } from '../sound'
 import { breakIntoChips, CHIP_VALUES } from './chips'
-import { CasinoChip } from './CasinoChip'
+import { CasinoChip, TONE_ORDER } from './CasinoChip'
+import { chipValuesFor } from '../../money/money'
 
 export interface ChipTrayProps {
   pot: number
@@ -18,12 +19,18 @@ export interface ChipTrayProps {
   facing: number
   bigBlind?: number
   sound?: boolean
+  /** Small blind: the tray's chips are worth 1, 5, 25 and 100 of these. Defaults to 1. */
+  smallBlind?: number
+  /** How to write amounts, e.g. as pounds. */
+  fmt?: (n: number) => string
 }
 
-export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, bigBlind = 2, sound = false }: ChipTrayProps) {
+export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, bigBlind = 2, sound = false, smallBlind = 1, fmt = String }: ChipTrayProps) {
+  const denoms = smallBlind === 1 ? [...CHIP_VALUES] : chipValuesFor(smallBlind)
+  const toneOf = (v: number) => TONE_ORDER[Math.max(0, denoms.indexOf(v))]
   const picked = value > 0
   const isAllIn = value >= max
-  const r = rateBet({ amount: value, pot, cat, street, isAllIn, opponents: 1, facing: street === 'preflop' ? Math.max(facing, bigBlind) : facing })
+  const r = rateBet({ amount: value, pot, cat, street, isAllIn, opponents: 1, facing: street === 'preflop' ? Math.max(facing, bigBlind) : facing, bigBlind, fmt })
   const clamp = (v: number) => Math.max(min, Math.min(max, Math.round(v)))
   const set = (v: number) => {
     playSound('chip', sound)
@@ -45,7 +52,7 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
             ['1/2', pot / 2],
             ['Pot', pot],
           ]
-  const pile = breakIntoChips(value).slice(0, 10)
+  const pile = breakIntoChips(value, denoms).slice(0, 10)
   const showSuggest = picked && value >= min && r.verdict !== 'good' && r.suggested > 0
 
   return (
@@ -54,16 +61,16 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
         <div className="tray-pile" aria-hidden="true">
           {pile.map((v, k) => (
             <span key={`${k}-${v}`} className="pile-chip" style={{ bottom: `${k * 4}px` }}>
-              <CasinoChip value={v} />
+              <CasinoChip tone={toneOf(v)} />
             </span>
           ))}
         </div>
         <div className="tray-readout">
           {picked ? (
             <>
-              <span className="bet-amount num">{value}</span>
+              <span className="bet-amount num">{fmt(value)}</span>
               <span className="bet-size">
-                {street === 'preflop' || facing > 0 ? `${(value / Math.max(facing, bigBlind)).toFixed(1)}x the bet` : sizeLabel(value, pot)}
+                {street === 'preflop' || facing > 0 ? `${(value / Math.max(facing, bigBlind)).toFixed(1)}x the bet` : sizeLabel(value, pot, fmt)}
               </span>
             </>
           ) : (
@@ -72,8 +79,8 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
         </div>
         <div className="bet-quick">
           {showSuggest ? (
-            <button type="button" className="btn-chip btn-suggest" aria-label={`Use suggested ${clamp(r.suggested)}`} onClick={() => set(clamp(r.suggested))}>
-              Use {clamp(r.suggested)}
+            <button type="button" className="btn-chip btn-suggest" aria-label={`Use suggested ${fmt(clamp(r.suggested))}`} onClick={() => set(clamp(r.suggested))}>
+              Use {fmt(clamp(r.suggested))}
             </button>
           ) : (
             quick.map(([label, v]) => (
@@ -89,9 +96,9 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
         <button type="button" className="tray-chip tray-clear" aria-label="Clear bet" onClick={() => set(0)} disabled={!picked}>
           <span aria-hidden="true">✕</span>
         </button>
-        {CHIP_VALUES.map((v) => (
-          <button key={v} type="button" className="tray-chip" aria-label={`Add ${v}`} onClick={() => set(Math.min(max, value + v))} disabled={isAllIn}>
-            <CasinoChip value={v} />
+        {denoms.map((v) => (
+          <button key={v} type="button" className="tray-chip" aria-label={`Add ${fmt(v)}`} onClick={() => set(Math.min(max, value + v))} disabled={isAllIn}>
+            <CasinoChip tone={toneOf(v)} label={fmt(v)} />
           </button>
         ))}
       </div>
@@ -101,7 +108,7 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
         {!picked
           ? 'The coach will tell you if your bet is too big.'
           : value < min
-            ? `The smallest you can ${facing > 0 || street === 'preflop' ? 'raise to' : 'bet'} is ${min}.`
+            ? `The smallest you can ${facing > 0 || street === 'preflop' ? 'raise to' : 'bet'} is ${fmt(min)}.`
             : r.reason}
       </p>
     </div>

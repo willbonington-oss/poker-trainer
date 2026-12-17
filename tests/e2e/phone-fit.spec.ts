@@ -6,6 +6,7 @@ test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true
 test('the table and your controls fit on a phone without scrolling', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /^Play/ }).click()
+  await page.getByRole('button', { name: /sit down/i }).click()
   // Sometimes everyone folds before it is your turn: deal again until you have a decision.
   const fold = page.getByRole('button', { name: 'Fold' })
   const next = page.getByRole('button', { name: 'Next hand' })

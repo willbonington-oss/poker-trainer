@@ -20,6 +20,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.reload()
   await expect(page.getByRole('button', { name: /^Play/ })).toBeVisible()
   await page.getByRole('button', { name: /^Play/ }).click()
+  await page.getByRole('button', { name: /sit down/i }).click()
   await expect(page.getByTestId('hero-cards')).toBeVisible()
 })
 
