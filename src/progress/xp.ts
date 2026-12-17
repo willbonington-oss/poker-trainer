@@ -30,7 +30,7 @@ export const BADGES: Record<string, { name: string; how: string }> = {
   'right-sized': { name: 'Right-sized', how: '20 bets in a row sized well.' },
   'disciplined-fold': { name: 'Disciplined fold', how: 'Fold a decent hand to a big bet, correctly.' },
   'streak-7': { name: 'Week streak', how: 'Practise 7 days in a row.' },
-  'daily-10': { name: 'Regular', how: 'Finish 10 Daily Drills.' },
+  'daily-10': { name: 'Dedicated', how: 'Finish 10 Daily Drills.' },
 }
 
 export function updateStreak(p: Profile, today: string): Profile {
