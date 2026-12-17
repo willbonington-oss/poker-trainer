@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { botDecide } from '../../bots/bot'
 import { PERSONALITIES, type BotId } from '../../bots/personalities'
 import type { BetVerdict } from '../../coach/betSizing'
@@ -229,7 +229,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                 key={s.id}
                 data-testid="seat"
                 className={`seat ${s.folded ? 'seat-folded' : ''} ${hand.toAct === i && !showdown ? 'seat-active' : ''} ${winner ? 'seat-winner' : ''}`}
-                style={{ left: `${x}%`, top: `${y}%` }}
+                style={{ left: `${x}%`, top: `${y}%`, '--dx': (-Math.cos(angle)).toFixed(3), '--dy': (-Math.sin(angle)).toFixed(3) } as CSSProperties}
                 title={s.botId ? PERSONALITIES[s.botId as BotId].tagline : undefined}
               >
                 <div className="seat-cards">
