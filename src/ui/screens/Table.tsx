@@ -50,6 +50,7 @@ export interface TableProps {
   botDelayMs?: number
   onHandFinished?: (summary: HandSummary) => void
   onExit?: () => void
+  onSettingsChange?: (s: Settings) => void
   /** Buy-in in pence. When given, the table plays for pounds with blinds to match. */
   buyIn?: number
   mode?: 'career' | 'free'
@@ -93,7 +94,7 @@ function CardText({ card }: { card: Card }) {
   )
 }
 
-export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished, onExit, buyIn, mode, canRebuy = true }: TableProps) {
+export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished, onExit, onSettingsChange, buyIn, mode, canRebuy = true }: TableProps) {
   const money = buyIn !== undefined
   const fmt = money ? formatMoney : String
   const [session, setSession] = useState<Session>(() =>
@@ -335,12 +336,24 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
         {heroIn && !showdown && (
           <div className="helpers">
             {settings.showStrength && strength && <StrengthMeter strength={strength} />}
-            {settings.showWinChance && (
-              <div className="winchance" data-testid="win-chance">
+            <div className={settings.showWinChance ? 'winchance' : 'winchance is-off'} data-testid="win-chance">
+              <div className="wc-head">
                 <span>Chance of winning</span>
-                <strong className="num">{eq === null ? '...' : `${Math.round(eq * 100)}%`}</strong>
+                <button
+                  type="button"
+                  role="switch"
+                  className="wc-switch"
+                  aria-checked={settings.showWinChance}
+                  aria-label="Chance of winning"
+                  onClick={() => onSettingsChange?.({ ...settings, showWinChance: !settings.showWinChance })}
+                >
+                  <span className="wc-knob" />
+                </button>
               </div>
-            )}
+              <strong className="num">
+                {settings.showWinChance ? (eq === null ? '...' : `${Math.round(eq * 100)}%`) : 'Off'}
+              </strong>
+            </div>
             {settings.showPotOdds && heroTurn && toCall > 0 && (
               <div className="potodds">
                 Call {fmt(toCall)} to win {fmt(hand.pot)}. You need to win {Math.round(potOdds(toCall, hand.pot) * 100)}% of the time.

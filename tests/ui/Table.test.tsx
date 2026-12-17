@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Table } from '../../src/ui/screens/Table'
 import { DEFAULT_SETTINGS } from '../../src/ui/settings'
@@ -17,7 +17,21 @@ describe('Table', () => {
     expect(screen.getByTestId('win-chance')).toBeInTheDocument()
     rerender(<Table settings={{ ...DEFAULT_SETTINGS, showStrength: false, showWinChance: false }} seed={3} button={3} botDelayMs={0} />)
     expect(screen.queryByTestId('strength-meter')).toBeNull()
-    expect(screen.queryByTestId('win-chance')).toBeNull()
+    // the chance of winning box stays (so the table keeps its size) but hides the number
+    expect(screen.getByTestId('win-chance')).not.toHaveTextContent('%')
+  })
+
+  it('has a switch on the chance of winning box that turns it on and off', () => {
+    const onSettingsChange = vi.fn()
+    const { rerender } = render(<Table settings={DEFAULT_SETTINGS} seed={3} button={3} botDelayMs={0} onSettingsChange={onSettingsChange} />)
+    const sw = screen.getByRole('switch', { name: /chance of winning/i })
+    expect(sw).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(sw)
+    expect(onSettingsChange).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, showWinChance: false })
+    rerender(<Table settings={{ ...DEFAULT_SETTINGS, showWinChance: false }} seed={3} button={3} botDelayMs={0} onSettingsChange={onSettingsChange} />)
+    expect(screen.getByRole('switch', { name: /chance of winning/i })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(screen.getByRole('switch', { name: /chance of winning/i }))
+    expect(onSettingsChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, showWinChance: true })
   })
 
   it('shows every opponent\'s cards when the hand is over, even if you fold', async () => {

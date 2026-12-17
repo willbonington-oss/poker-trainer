@@ -93,6 +93,7 @@ export default function App() {
           canRebuy={table.mode === 'free' || profile.bank >= table.buyIn}
           onHandFinished={onHand}
           onExit={() => setTable(null)}
+          onSettingsChange={setSettings}
         />
       ) : (
         <Lobby
