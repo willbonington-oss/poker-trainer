@@ -39,6 +39,8 @@ export interface HistoryEntry {
   added: number
   /** Street bet level before the action. */
   betBefore: number
+  /** Street bet level after the action. */
+  betAfter: number
 }
 
 export interface HandState {
@@ -192,7 +194,7 @@ export function applyAction(prev: HandState, a: Action): HandState {
     }
   }
   x.acted = true
-  s.history.push({ seat: i, street: s.street, action: { ...a, type }, potBefore, added, betBefore })
+  s.history.push({ seat: i, street: s.street, action: { ...a, type }, potBefore, added, betBefore, betAfter: s.currentBet })
   s.pot = potOf(s)
   return advance(s, i)
 }
