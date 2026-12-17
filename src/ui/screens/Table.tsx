@@ -26,6 +26,7 @@ export interface Decision {
   betVerdict?: BetVerdict
   disciplinedFold?: boolean
   handCat?: string
+  position?: string
 }
 
 export interface HandSummary {
@@ -142,6 +143,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
         betVerdict: g.bet?.verdict,
         disciplinedFold: g.disciplinedFold,
         handCat: strength?.cat,
+        position: positionOf(HERO, hand.button, n),
       },
     ])
     setPending(null)
