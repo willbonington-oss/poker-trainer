@@ -345,7 +345,10 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
                   className="wc-switch"
                   aria-checked={settings.showWinChance}
                   aria-label="Chance of winning"
-                  onClick={() => onSettingsChange?.({ ...settings, showWinChance: !settings.showWinChance })}
+                  onClick={() => {
+                    const on = !settings.showWinChance
+                    onSettingsChange?.({ ...settings, showWinChance: on, showStrength: on, showPotOdds: on, ...(on ? {} : { coachMode: false }) })
+                  }}
                 >
                   <span className="wc-knob" />
                 </button>
@@ -366,6 +369,7 @@ export function Table({ settings, seed, button, botDelayMs = 700, onHandFinished
           <div className="actions">
             {legal.canRaise && legal.minBet < legal.maxBet && strength && (
               <ChipTray
+                coach={settings.showWinChance}
                 sound={settings.sound}
                 pot={hand.pot}
                 min={legal.minBet}

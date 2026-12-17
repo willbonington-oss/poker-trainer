@@ -23,9 +23,12 @@ export interface ChipTrayProps {
   smallBlind?: number
   /** How to write amounts, e.g. as pounds. */
   fmt?: (n: number) => string
+  /** False when playing blind: no verdicts, warnings or suggestions. */
+  coach?: boolean
 }
 
-export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, bigBlind = 2, sound = false, smallBlind = 1, fmt = String }: ChipTrayProps) {
+export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, bigBlind = 2, sound = false, smallBlind = 1,
+  coach = true, fmt = String }: ChipTrayProps) {
   const denoms = smallBlind === 1 ? [...CHIP_VALUES] : chipValuesFor(smallBlind)
   const toneOf = (v: number) => TONE_ORDER[Math.max(0, denoms.indexOf(v))]
   const picked = value > 0
@@ -53,10 +56,10 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
             ['Pot', pot],
           ]
   const pile = breakIntoChips(value, denoms).slice(0, 10)
-  const showSuggest = picked && value >= min && r.verdict !== 'good' && r.suggested > 0
+  const showSuggest = coach && picked && value >= min && r.verdict !== 'good' && r.suggested > 0
 
   return (
-    <div className="chiptray" data-testid="chip-tray" data-verdict={picked ? r.verdict : 'none'}>
+    <div className="chiptray" data-testid="chip-tray" data-verdict={coach && picked ? r.verdict : 'none'}>
       <div className="tray-top">
         <div className="tray-pile" aria-hidden="true">
           {pile.map((v, k) => (
@@ -106,10 +109,14 @@ export function ChipTray({ pot, min, max, value, onChange, cat, street, facing, 
       {/* Always the same height, so the table above never changes size. */}
       <p className="bet-reason" aria-live="polite">
         {!picked
-          ? 'The coach will tell you if your bet is too big.'
+          ? coach
+            ? 'The coach will tell you if your bet is too big.'
+            : 'Playing blind. Your call.'
           : value < min
             ? `The smallest you can ${facing > 0 || street === 'preflop' ? 'raise to' : 'bet'} is ${fmt(min)}.`
-            : r.reason}
+            : coach
+              ? r.reason
+              : ''}
       </p>
     </div>
   )

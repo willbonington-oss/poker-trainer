@@ -49,4 +49,17 @@ describe('ChipTray', () => {
     fireEvent.click(screen.getByRole('button', { name: '1/2' }))
     expect(onChange).toHaveBeenCalledWith(20)
   })
+
+  it('gives no advice when you are playing blind', () => {
+    render(<ChipTray {...base} value={60} onChange={() => {}} coach={false} />)
+    expect(screen.getByTestId('chip-tray')).toHaveAttribute('data-verdict', 'none')
+    expect(screen.queryByText(/more than the pot/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /use suggested/i })).toBeNull()
+    expect(screen.getByRole('button', { name: '1/2' })).toBeInTheDocument()
+  })
+
+  it('does not promise coach help before you bet when playing blind', () => {
+    render(<ChipTray {...base} value={0} onChange={() => {}} coach={false} />)
+    expect(screen.queryByText(/coach/i)).toBeNull()
+  })
 })

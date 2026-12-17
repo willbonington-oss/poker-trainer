@@ -27,11 +27,13 @@ describe('Table', () => {
     const sw = screen.getByRole('switch', { name: /chance of winning/i })
     expect(sw).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(sw)
-    expect(onSettingsChange).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, showWinChance: false })
-    rerender(<Table settings={{ ...DEFAULT_SETTINGS, showWinChance: false }} seed={3} button={3} botDelayMs={0} onSettingsChange={onSettingsChange} />)
+    // off means playing blind: the hand meter goes too
+    expect(onSettingsChange).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, showWinChance: false, showStrength: false, showPotOdds: false, coachMode: false })
+    rerender(<Table settings={{ ...DEFAULT_SETTINGS, showWinChance: false, showStrength: false, showPotOdds: false }} seed={3} button={3} botDelayMs={0} onSettingsChange={onSettingsChange} />)
     expect(screen.getByRole('switch', { name: /chance of winning/i })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.queryByTestId('strength-meter')).toBeNull()
     fireEvent.click(screen.getByRole('switch', { name: /chance of winning/i }))
-    expect(onSettingsChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, showWinChance: true })
+    expect(onSettingsChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, showWinChance: true, showStrength: true, showPotOdds: true })
   })
 
   it('shows every opponent\'s cards when the hand is over, even if you fold', async () => {
